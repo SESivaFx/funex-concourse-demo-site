@@ -82,6 +82,41 @@ final class Checkout
     public function start(string $attractionId, Product $product, array $body, array $quantities, array $customer, string $eventKey, string $visitDate): string
     {
         $quote = $this->quote($attractionId, $product, $quantities, $eventKey, $visitDate);
+        return $this->begin($product->name, $quote, [
+            'attractionId' => $attractionId,
+            'productId' => $product->id,
+            'productName' => $product->name,
+            'body' => $body,
+        ], $customer);
+    }
+
+    public function startCart(array $items, array $customer): string
+    {
+        if ($items === []) {
+            throw new RuntimeException('The cart is empty.');
+        }
+        $total = 0.0;
+        $currency = null;
+        $rows = [];
+        foreach ($items as $item) {
+            $product = $this->api->product($item['productId']);
+            $quote = $this->quote($item['attractionId'], $product, $item['quantities'], $item['eventKey'], $item['visitDate']);
+            if ($currency !== null && $quote['currency'] !== $currency) {
+                throw new RuntimeException('Tickets with different currencies cannot be paid in one cart.');
+            }
+            $currency = $quote['currency'];
+            $total += $quote['amount'];
+            $rows[] = ['attractionId' => $item['attractionId'], 'productId' => $item['productId'], 'productName' => $product->name, 'body' => $item['body']];
+        }
+        $names = implode(', ', array_column($rows, 'productName'));
+        return $this->begin($names, ['amount' => round($total, 2), 'currency' => (string) $currency], [
+            'productName' => $names,
+            'items' => $rows,
+        ], $customer);
+    }
+
+    private function begin(string $name, array $quote, array $fields, array $customer): string
+    {
         $provider = $this->gateway->provider();
         $chargeCurrency = $provider === 'stripe' ? Config::string('payments.stripe.currency') : Config::string('payments.cashfree.currency');
         $charge = $quote['amount'];
@@ -96,11 +131,7 @@ final class Checkout
             throw new RuntimeException('The amount to pay is below the minimum of 1 ' . $chargeCurrency . '.');
         }
 
-        $id = $this->pending->create([
-            'attractionId' => $attractionId,
-            'productId' => $product->id,
-            'productName' => $product->name,
-            'body' => $body,
+        $id = $this->pending->create($fields + [
             'amount' => $quote['amount'],
             'currency' => $quote['currency'],
             'chargeAmount' => $charge,
@@ -111,8 +142,8 @@ final class Checkout
 
         try {
             $result = $provider === 'stripe'
-                ? $this->startStripe($id, $charge, $chargeCurrency, $product, $customer)
-                : $this->startCashfree($id, $charge, $chargeCurrency, $product, $customer);
+                ? $this->startStripe($id, $charge, $chargeCurrency, $name, $customer)
+                : $this->startCashfree($id, $charge, $chargeCurrency, $name, $customer);
         } catch (Throwable $e) {
             $this->pending->mutate($id, static function (array $r) use ($e): array {
                 $r['status'] = 'gateway_error';
@@ -129,7 +160,7 @@ final class Checkout
         return $id;
     }
 
-    private function startCashfree(string $id, float $charge, string $chargeCurrency, Product $product, array $customer): array
+    private function startCashfree(string $id, float $charge, string $chargeCurrency, string $name, array $customer): array
     {
         $meta = ['return_url' => abs_url('/pay/return?order_id={order_id}')];
         if (str_starts_with(base_url(), 'https://')) {
@@ -141,7 +172,7 @@ final class Checkout
             'order_id' => $id,
             'order_amount' => $charge,
             'order_currency' => $chargeCurrency,
-            'order_note' => mb_substr($product->name, 0, 100),
+            'order_note' => mb_substr($name, 0, 100),
             'customer_details' => [
                 'customer_id' => $id,
                 'customer_name' => trim($customer['first'] . ' ' . $customer['last']),
@@ -156,7 +187,7 @@ final class Checkout
         return ['paymentSessionId' => $order['payment_session_id']];
     }
 
-    private function startStripe(string $id, float $charge, string $chargeCurrency, Product $product, array $customer): array
+    private function startStripe(string $id, float $charge, string $chargeCurrency, string $name, array $customer): array
     {
         $session = $this->gateway->stripe()->createCheckoutSession([
             'mode' => 'payment',
@@ -170,7 +201,7 @@ final class Checkout
                 'price_data' => [
                     'currency' => $chargeCurrency,
                     'unit_amount' => (int) round($charge * 100),
-                    'product_data' => ['name' => mb_substr($product->name, 0, 250)],
+                    'product_data' => ['name' => mb_substr($name, 0, 250)],
                 ],
             ]],
         ]);
@@ -232,11 +263,22 @@ final class Checkout
             }
             $r['attempts'] = (int) ($r['attempts'] ?? 0) + 1;
             try {
-                $order = $this->api->purchase($r['attractionId'], $r['productId'], $r['body'], $id);
+                if (isset($r['items'])) {
+                    foreach ($r['items'] as $i => $item) {
+                        if (!empty($item['orderNumber'])) {
+                            continue;
+                        }
+                        $order = $this->api->purchase($item['attractionId'], $item['productId'], $item['body'], $id . '-' . ($i + 1));
+                        $r['items'][$i]['orderNumber'] = $order->orderNumber;
+                    }
+                    $r['orderNumber'] = $r['items'][0]['orderNumber'];
+                } else {
+                    $order = $this->api->purchase($r['attractionId'], $r['productId'], $r['body'], $id);
+                    $r['orderNumber'] = $order->orderNumber;
+                }
                 $r['status'] = 'booked';
-                $r['orderNumber'] = $order->orderNumber;
                 unset($r['error'], $r['nextRetryAt']);
-                Log::info('Booking created after payment', ['ref' => $id, 'order' => $order->orderNumber, 'attempts' => $r['attempts']]);
+                Log::info('Booking created after payment', ['ref' => $id, 'order' => $r['orderNumber'], 'attempts' => $r['attempts']]);
                 TicketMailer::send($r);
             } catch (Throwable $e) {
                 $r['error'] = $e->getMessage();

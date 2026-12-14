@@ -73,10 +73,19 @@ final class PaymentController
             throw new NotFoundException('No ticket is available for this reference.');
         }
         $pdf = ($_GET['format'] ?? '') === 'pdf';
-        $result = $this->api->voucher($record['orderNumber'], $pdf);
+        $number = $record['orderNumber'];
+        $requested = input($_GET, 'order');
+        if ($requested !== '') {
+            $known = array_column($record['items'] ?? [], 'orderNumber');
+            if (!in_array($requested, $known, true)) {
+                throw new NotFoundException('That order does not belong to this reference.');
+            }
+            $number = $requested;
+        }
+        $result = $this->api->voucher($number, $pdf);
         $headers = ['Content-Type' => $result['contentType'] ?: ($pdf ? 'application/pdf' : 'text/html; charset=utf-8'), 'X-Robots-Tag' => 'noindex'];
         if ($pdf) {
-            $headers['Content-Disposition'] = 'attachment; filename="tickets-' . $record['orderNumber'] . '.pdf"';
+            $headers['Content-Disposition'] = 'attachment; filename="tickets-' . $number . '.pdf"';
         }
         return new Response(200, $result['body'], $headers);
     }

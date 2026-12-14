@@ -93,7 +93,7 @@ The app follows the FunEx Concourse developer guide (`api-1.json`):
 - Purchase uses an `Idempotency-Key`. Calls that are safe to repeat (all reads, and purchases that carry a key) are retried up to twice on a network failure, `429` (waiting `Retry-After`, at most 5 seconds), `502`, `503` or `504`.
 - Orders: all statuses (`confirmed`, `pending`, `partial`, `cancelled`, `refund_requested`, `refunded`, `failed`) are shown, `items[]` of multi-product orders are listed, and the cancel button only appears for `confirmed` and `partial`.
 - Search near a place: the attractions page has a "Show attractions near me" button that calls `GET /v1/attractions?near=lat,lng`.
-- Not built: a cart for `POST /v1/attractions/{id}/orders` (multi-product orders). The API method `Concourse::purchaseMany()` exists for it.
+- Cart: `/cart` holds up to 10 items in the session. Checkout books each item with its own `/purchase` call and its own idempotency key (one order per item), and takes one combined payment when payments are on. `POST /v1/attractions/{id}/orders` (multi-product orders, `Concourse::purchaseMany()`) is not used by the cart.
 
 ## Logs manager
 

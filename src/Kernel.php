@@ -8,6 +8,7 @@ use App\Api\Client;
 use App\Controllers\AdminController;
 use App\Controllers\AttractionsController;
 use App\Controllers\BookingController;
+use App\Controllers\CartController;
 use App\Controllers\CronController;
 use App\Controllers\HomeController;
 use App\Controllers\LegalController;
@@ -89,6 +90,7 @@ final class Kernel
         $attractions = new AttractionsController($api, $catalog);
         $gateway = new Gateway($api);
         $booking = new BookingController($api, $gateway);
+        $cart = new CartController($api, $gateway, $booking);
         $payments = new PaymentController($gateway, $api);
         $admin = new AdminController();
         $orders = new OrdersController($api);
@@ -102,6 +104,11 @@ final class Kernel
         $r->add('GET', '/attractions/{id}/{slug}',fn(string $id, string $slug) => $attractions->show($id, $slug));
         $r->add('GET', '/attractions/{id}/{slug}/tickets/{productId}', fn(string $id, string $slug, string $productId) => $attractions->product($id, $slug, $productId));
         $r->add('POST', '/book/{id}/{productId}', fn(string $id, string $productId) => $booking->book($id, $productId));
+        $r->add('GET', '/cart', fn() => $cart->index());
+        $r->add('POST', '/cart/add/{id}/{productId}', fn(string $id, string $productId) => $cart->add($id, $productId));
+        $r->add('POST', '/cart/remove/{itemId}', fn(string $itemId) => $cart->remove($itemId));
+        $r->add('POST', '/cart/checkout', fn() => $cart->checkout());
+        $r->add('GET', '/cart/done', fn() => $cart->done());
         if (Config::bool('site.orders_enabled')) {
             $guard = static fn(callable $handler): callable => static fn(string ...$args) => Admin::require() ?? $handler(...$args);
             $r->add('GET', '/orders', $guard(fn() => $orders->index()));

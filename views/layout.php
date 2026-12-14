@@ -71,6 +71,8 @@ $canonical = $seo->canonical !== '' ? $seo->canonical : '';
             <?php endforeach; ?>
             <?php if (isset($nav['error'])): ?><span class="error small" title="<?= e($nav['error']) ?>">Menus unavailable</span><?php endif; ?>
             <a href="/attractions">Attractions</a>
+            <?php $cartCount = App\Services\Cart::count(); ?>
+            <a class="nav-cart" href="/cart">Cart<?= $cartCount > 0 ? ' (' . e($cartCount) . ')' : '' ?></a>
         </nav>
     </div>
 </header>

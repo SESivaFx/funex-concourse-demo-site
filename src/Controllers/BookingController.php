@@ -21,20 +21,65 @@ final class BookingController
     public function book(string $attractionId, string $productId): Response
     {
         Csrf::verify();
-        if (preg_match('/^[0-9a-f]{24}$/', $attractionId) !== 1 || preg_match('/^[0-9a-f]{24}$/', $productId) !== 1) {
-            throw new NotFoundException('Unknown id.');
-        }
-        $product = $this->api->product($productId);
-        $quantities = array_map('intval', (array) ($_POST['qty'] ?? []));
-        $guest = (array) ($_POST['guest'] ?? []);
         $idempotencyKey = input($_POST, 'idempotencyKey');
-
         if ($idempotencyKey === '') {
             throw new RuntimeException('Missing idempotency key.');
         }
         if (\App\Support\Legal::available() !== [] && input($_POST, 'agree') !== '1') {
             throw new RuntimeException('Please accept the policies linked above the Book button to continue.');
         }
+        $parts = $this->compile($attractionId, $productId);
+        $guest = $parts['guest'];
+        $quantities = $parts['quantities'];
+        $eventKey = $parts['eventKey'];
+        $product = $parts['product'];
+
+        $body = $this->body($parts, $guest, 'WEB-' . substr($idempotencyKey, 0, 12));
+
+        if ($this->gateway->enabled()) {
+            $first = trim((string) $guest['first']);
+            $last = trim((string) $guest['last']);
+            $email = trim((string) ($guest['email'] ?? ''));
+            $rawPhone = trim((string) ($guest['phone'] ?? ''));
+            $phone = (str_starts_with($rawPhone, '+') ? '+' : '') . (preg_replace('/[^\d]/', '', $rawPhone) ?? '');
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('A valid email address is required to pay.');
+            }
+            if (strlen(ltrim($phone, '+')) < 10 || strlen(ltrim($phone, '+')) > 15) {
+                throw new RuntimeException('A valid phone number (10 to 15 digits) is required to pay.');
+            }
+            $paid = array_filter($quantities, static fn(int $q) => $q > 0);
+            $ref = $this->gateway->checkout()->start($attractionId, $product, $body, $paid, ['first' => $first, 'last' => $last, 'email' => $email, 'phone' => $phone], $eventKey, input($_POST, 'visitDate'));
+            return Response::redirect('/pay/checkout/' . rawurlencode($ref));
+        }
+
+        try {
+            $order = $this->api->purchase($attractionId, $productId, $body, $idempotencyKey);
+        } catch (ApiException $e) {
+            if ($e->errorCode === 'SOLD_OUT') {
+                $this->refreshAvailability($attractionId, $productId, input($_POST, 'visitDate'));
+            }
+            throw $e;
+        }
+        return Response::redirect('/orders/' . rawurlencode($order->orderNumber));
+    }
+
+    private function refreshAvailability(string $attractionId, string $productId, string $visitDate): void
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $visitDate) === 1) {
+            $this->api->availability($attractionId, $productId, $visitDate, $visitDate, true);
+        }
+    }
+
+    public function compile(string $attractionId, string $productId): array
+    {
+        if (preg_match('/^[0-9a-f]{24}$/', $attractionId) !== 1 || preg_match('/^[0-9a-f]{24}$/', $productId) !== 1) {
+            throw new NotFoundException('Unknown id.');
+        }
+        $product = $this->api->product($productId);
+        $quantities = array_map('intval', (array) ($_POST['qty'] ?? []));
+        $guest = (array) ($_POST['guest'] ?? []);
+
         if (trim((string) ($guest['first'] ?? '')) === '' || trim((string) ($guest['last'] ?? '')) === '') {
             throw new RuntimeException('Guest first and last name are required.');
         }
@@ -140,54 +185,34 @@ final class BookingController
             throw new RuntimeException('Please fill in all required fields: ' . implode(', ', $missing) . '.');
         }
 
-        $body = [
+        return [
+            'product' => $product,
+            'quantities' => array_filter($quantities, static fn(int $q) => $q > 0),
+            'guest' => $guest,
             'lines' => $lines,
-            'guest' => array_filter(['first' => trim((string) $guest['first']), 'last' => trim((string) $guest['last']), 'email' => trim((string) ($guest['email'] ?? ''))], static fn($v) => $v !== ''),
-            'partnerOrderRef' => Config::string('api.certification_id') ?: 'WEB-' . substr($idempotencyKey, 0, 12),
+            'travellers' => $travellers,
+            'answers' => $answers,
+            'eventKey' => input($_POST, 'eventKey'),
+            'visitDate' => input($_POST, 'visitDate'),
         ];
-        $eventKey = input($_POST, 'eventKey');
-        if ($eventKey !== '') {
-            $body['eventKey'] = $eventKey;
-        }
-        if ($travellers !== []) {
-            $body['travellers'] = $travellers;
-        }
-        if ($answers !== []) {
-            $body['answers'] = $answers;
-        }
-
-        if ($this->gateway->enabled()) {
-            $first = trim((string) $guest['first']);
-            $last = trim((string) $guest['last']);
-            $email = trim((string) ($guest['email'] ?? ''));
-            $rawPhone = trim((string) ($guest['phone'] ?? ''));
-            $phone = (str_starts_with($rawPhone, '+') ? '+' : '') . (preg_replace('/[^\d]/', '', $rawPhone) ?? '');
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                throw new RuntimeException('A valid email address is required to pay.');
-            }
-            if (strlen(ltrim($phone, '+')) < 10 || strlen(ltrim($phone, '+')) > 15) {
-                throw new RuntimeException('A valid phone number (10 to 15 digits) is required to pay.');
-            }
-            $paid = array_filter($quantities, static fn(int $q) => $q > 0);
-            $ref = $this->gateway->checkout()->start($attractionId, $product, $body, $paid, ['first' => $first, 'last' => $last, 'email' => $email, 'phone' => $phone], $eventKey, input($_POST, 'visitDate'));
-            return Response::redirect('/pay/checkout/' . rawurlencode($ref));
-        }
-
-        try {
-            $order = $this->api->purchase($attractionId, $productId, $body, $idempotencyKey);
-        } catch (ApiException $e) {
-            if ($e->errorCode === 'SOLD_OUT') {
-                $this->refreshAvailability($attractionId, $productId, input($_POST, 'visitDate'));
-            }
-            throw $e;
-        }
-        return Response::redirect('/orders/' . rawurlencode($order->orderNumber));
     }
 
-    private function refreshAvailability(string $attractionId, string $productId, string $visitDate): void
+    public function body(array $parts, array $guest, string $defaultRef): array
     {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $visitDate) === 1) {
-            $this->api->availability($attractionId, $productId, $visitDate, $visitDate, true);
+        $body = [
+            'lines' => $parts['lines'],
+            'guest' => array_filter(['first' => trim((string) $guest['first']), 'last' => trim((string) $guest['last']), 'email' => trim((string) ($guest['email'] ?? ''))], static fn($v) => $v !== ''),
+            'partnerOrderRef' => Config::string('api.certification_id') ?: $defaultRef,
+        ];
+        if ($parts['eventKey'] !== '') {
+            $body['eventKey'] = $parts['eventKey'];
         }
+        if ($parts['travellers'] !== []) {
+            $body['travellers'] = $parts['travellers'];
+        }
+        if ($parts['answers'] !== []) {
+            $body['answers'] = $parts['answers'];
+        }
+        return $body;
     }
 }

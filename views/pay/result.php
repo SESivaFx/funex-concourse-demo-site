@@ -19,14 +19,24 @@
         <dt>Ticket</dt><dd><?= e($record['productName']) ?></dd>
         <dt>Guest</dt><dd><?= e($record['customer']['first'] . ' ' . $record['customer']['last']) ?></dd>
         <dt>Amount</dt><dd><?= e(money((float) $record['chargeAmount'], $record['chargeCurrency'])) ?></dd>
-        <?php if ($status === 'booked'): ?><dt>Order number</dt><dd><?= e($record['orderNumber']) ?></dd><?php endif; ?>
+        <?php if ($status === 'booked' && empty($record['items'])): ?><dt>Order number</dt><dd><?= e($record['orderNumber']) ?></dd><?php endif; ?>
     </dl>
     <?php if ($status === 'booked'): ?>
         <p>Your tickets are booked. Keep the order number above.</p>
+        <?php if (!empty($record['items'])): ?>
+            <?php foreach ($record['items'] as $item): $q = '?order=' . rawurlencode($item['orderNumber']); ?>
+                <p>
+                    <strong><?= e($item['productName']) ?></strong> (<?= e($item['orderNumber']) ?>)<br>
+                    <a class="btn btn-primary" href="/pay/result/<?= e(rawurlencode($record['id'])) ?>/voucher<?= e($q) ?>" target="_blank" rel="noopener">View tickets</a>
+                    <a class="btn btn-ghost" href="/pay/result/<?= e(rawurlencode($record['id'])) ?>/voucher<?= e($q) ?>&amp;format=pdf">Download PDF</a>
+                </p>
+            <?php endforeach; ?>
+        <?php else: ?>
         <p>
             <a class="btn btn-primary" href="/pay/result/<?= e(rawurlencode($record['id'])) ?>/voucher" target="_blank" rel="noopener">View tickets</a>
             <a class="btn btn-ghost" href="/pay/result/<?= e(rawurlencode($record['id'])) ?>/voucher?format=pdf">Download PDF</a>
         </p>
+        <?php endif; ?>
     <?php elseif ($status === 'booking_failed'): ?>
         <div class="notice error" role="alert">Your payment went through but the supplier did not confirm the booking. Keep the reference <strong><?= e($record['id']) ?></strong> and contact support so it can be rebooked or refunded.<?php if ($debug && !empty($record['error'])): ?><pre><?= e($record['error']) ?></pre><?php endif; ?></div>
         <form method="post" action="/pay/result/<?= e(rawurlencode($record['id'])) ?>/retry">

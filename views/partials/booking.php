@@ -117,7 +117,10 @@ $bookingData = ['currency' => $currency, 'needsEvent' => $needsEvent, 'offers' =
                 <?php endif; ?>
                 <div class="book-bar" id="book-bar" hidden>
                     <div><span class="muted">Total</span> <strong id="total">-</strong></div>
-                    <button type="submit" class="btn btn-primary"><?= Config::bool('payments.enabled') ? 'Pay and book' : 'Book now' ?></button>
+                    <span class="book-actions">
+                        <button type="submit" class="btn btn-ghost" formaction="/cart/add/<?= e(rawurlencode($attraction->id)) ?>/<?= e(rawurlencode($product->id)) ?>">Add to cart</button>
+                        <button type="submit" class="btn btn-primary"><?= Config::bool('payments.enabled') ? 'Pay and book' : 'Book now' ?></button>
+                    </span>
                 </div>
                 <p id="form-error" class="error" role="alert" hidden></p>
             </form>
