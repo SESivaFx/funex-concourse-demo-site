@@ -31,13 +31,14 @@ foreach ($days as $date => $entries) {
 $bookingData = ['currency' => $currency, 'needsEvent' => $needsEvent, 'offers' => $offerData, 'calendar' => $calendarData];
 ?>
         <?php if ($product->bookable && !empty($noAvailability)): ?>
-            <section class="notice-card" id="booking" aria-labelledby="noavail-h">
+            <section class="notice-card" id="noavail" aria-labelledby="noavail-h">
                 <h2 id="noavail-h">No dates are open for this ticket yet</h2>
-                <p>The supplier has not released any dates for sale between today and <?= e($horizon->format('j F Y')) ?>. Tickets can only be booked once dates are open, so there is nothing to choose right now.</p>
-                <p class="muted">Please check again later<?php if ($product->fromPrice() !== null): ?>. Prices start from <strong><?= e(money($product->fromPrice(), $product->offers[0]->currency ?? 'USD')) ?></strong> per person<?php endif; ?>.</p>
+                <p>The supplier has not released any dates with a bookable time between today and <?= e($horizon->format('j F Y')) ?>. Tickets can only be booked once dates are open, so there is nothing to choose right now.</p>
+                <p class="muted">Use the calendar below to look at other months, or check again later<?php if ($product->fromPrice() !== null): ?>. Prices start from <strong><?= e(money($product->fromPrice(), $product->offers[0]->currency ?? 'USD')) ?></strong> per person<?php endif; ?>.</p>
                 <a class="btn btn-ghost" href="/attractions">Browse other attractions</a>
             </section>
-        <?php elseif ($product->bookable): ?>
+        <?php endif; ?>
+        <?php if ($product->bookable): ?>
             <form id="booking" class="booking" action="/book/<?= e(rawurlencode($attraction->id)) ?>/<?= e(rawurlencode($product->id)) ?>" method="post" novalidate>
                 <input type="hidden" name="idempotencyKey" value="<?= e($idempotencyKey) ?>">
                 <input type="hidden" name="eventKey" id="eventKey" value="">
