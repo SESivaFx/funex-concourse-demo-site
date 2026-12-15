@@ -273,3 +273,12 @@ input[type=checkbox], input[type=radio] { width: auto; padding: 0; }
 .cart-lines { margin: 8px 0; padding-left: 20px; }
 .cart-total { display: flex; justify-content: space-between; font-size: 1.15rem; margin: 18px 0; }
 .nav-cart { font-weight: 700; }
+.crumbs { align-items: center; }
+.crumbs a { padding: 4px 2px; }
+.card-link { display: flex; flex-direction: column; }
+.card-body { flex: 1; display: flex; flex-direction: column; }
+.card-foot { margin-top: auto; }
+.filters label:first-of-type { margin-top: 0; }
+.filters .btn-block { padding: 10px 12px; margin-top: 10px; white-space: nowrap; }
+.main-nav { flex-wrap: wrap; }
+@media (max-width: 560px) { .main-nav { gap: 4px 10px; } .main-nav a, .main-nav summary { font-size: .92rem; } }
