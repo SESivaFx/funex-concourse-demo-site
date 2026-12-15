@@ -253,9 +253,10 @@ final class AttractionsController
         foreach ($product->offers as $offer) {
             $timed[$offer->offerId] = $offer->needsEvent === 'timeslot';
         }
+        $perDate = array_count_values(array_map(static fn(array $r) => (string) $r['date'], $rows));
         $kept = [];
         foreach ($rows as $row) {
-            if (($row['slot'] ?? null) === null || $row['slot'] === '') {
+            if ((($row['slot'] ?? null) === null || $row['slot'] === '') && $perDate[(string) $row['date']] > 1) {
                 $row['offers'] = array_values(array_filter($row['offers'] ?? [], static fn(array $o) => empty($timed[$o['offerId']])));
             }
             if ($row['offers'] !== []) {
