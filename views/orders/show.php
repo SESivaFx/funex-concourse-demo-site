@@ -53,6 +53,9 @@
             </div>
         <?php endif; ?>
 
+        <h2 id="policy">Cancellation policy</h2>
+        <?= App\Support\View::partial('cancel_policy', ['policies' => $policies]) ?>
+
         <?php if ($order->cancellation): ?>
             <h2>Cancellation</h2>
             <dl class="facts">

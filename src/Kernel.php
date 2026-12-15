@@ -114,6 +114,7 @@ final class Kernel
             $r->add('GET', '/orders', $guard(fn() => $orders->index()));
             $r->add('GET', '/orders/{number}', $guard(fn(string $number) => $orders->show($number)));
             $r->add('POST', '/orders/{number}/cancel', $guard(fn(string $number) => $orders->cancel($number)));
+            $r->add('GET', '/orders/{number}/policy', $guard(fn(string $number) => $orders->policy($number)));
             $r->add('GET', '/orders/{number}/voucher', $guard(fn(string $number) => $orders->voucher($number)));
         }
         $r->add('GET', '/admin', fn() => Response::redirect('/admin/settings'));

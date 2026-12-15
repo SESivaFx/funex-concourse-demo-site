@@ -282,3 +282,12 @@ input[type=checkbox], input[type=radio] { width: auto; padding: 0; }
 .filters .btn-block { padding: 10px 12px; margin-top: 10px; white-space: nowrap; }
 .main-nav { flex-wrap: wrap; }
 @media (max-width: 560px) { .main-nav { gap: 4px 10px; } .main-nav a, .main-nav summary { font-size: .92rem; } }
+.btn-sm { padding: 6px 12px; font-size: .85rem; border-radius: 8px; }
+.row-actions { display: flex; gap: 8px; align-items: center; }
+.row-actions form { margin: 0; }
+.policy-dialog { border: 0; border-radius: var(--radius); padding: 20px 24px; width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(15, 23, 42, .35); }
+.policy-dialog::backdrop { background: rgba(15, 23, 42, .45); }
+.policy-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 8px; }
+.policy-head h2 { margin: 0; font-size: 1.2rem; }
+.policy-list { padding-left: 18px; display: grid; gap: 12px; }
+.policy h4 { margin: 12px 0 4px; }

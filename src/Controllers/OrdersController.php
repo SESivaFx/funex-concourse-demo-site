@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Api\ApiException;
+use App\Models\Order;
 use App\Services\Concourse;
 use App\Support\Csrf;
 use App\Support\Log;
@@ -27,7 +28,13 @@ final class OrdersController
     {
         $order = $this->api->order($number);
         $this->seo('Order ' . $order->orderNumber);
-        return Response::html(View::render('orders/show', ['order' => $order]));
+        return Response::html(View::render('orders/show', ['order' => $order, 'policies' => $this->policies($order)]));
+    }
+
+    public function policy(string $number): Response
+    {
+        $order = $this->api->order($number);
+        return new Response(200, View::partial('cancel_policy', ['policies' => $this->policies($order)]), ['Content-Type' => 'text/html; charset=utf-8', 'X-Robots-Tag' => 'noindex']);
     }
 
     public function cancel(string $number): Response
@@ -43,7 +50,10 @@ final class OrdersController
             Log::warning('Order could not be cancelled', ['order' => $number, 'api' => $e->getMessage()]);
             $order = $this->api->order($number);
             $this->seo('Order ' . $order->orderNumber);
-            return Response::html(View::render('orders/show', ['order' => $order, 'cancelError' => $e->getMessage()]), 409);
+            return Response::html(View::render('orders/show', ['order' => $order, 'cancelError' => $e->getMessage(), 'policies' => $this->policies($order)]), 409);
+        }
+        if (input($_POST, 'from') === 'list') {
+            return Response::redirect('/orders');
         }
         return Response::redirect('/orders/' . rawurlencode($number));
     }
@@ -53,6 +63,25 @@ final class OrdersController
         $pdf = ($_GET['format'] ?? '') === 'pdf';
         $result = $this->api->voucher($number, $pdf);
         return new Response(200, $result['body'], ['Content-Type' => $result['contentType'] ?: ($pdf ? 'application/pdf' : 'text/html; charset=utf-8'), 'X-Robots-Tag' => 'noindex']);
+    }
+
+    private function policies(Order $order): array
+    {
+        $offerIds = array_filter(array_column($order->lines, 'offerId'));
+        $productIds = array_values(array_unique(array_filter(array_merge([$order->productId], array_column($order->items, 'productId')))));
+        $out = [];
+        foreach ($productIds as $productId) {
+            try {
+                $product = $this->api->product($productId);
+                $offers = $offerIds !== [] && $productId === $order->productId
+                    ? array_values(array_filter($product->offers, static fn($o) => in_array($o->offerId, $offerIds, true)))
+                    : $product->offers;
+                $out[] = ['productId' => $productId, 'name' => $product->name, 'offers' => $offers, 'error' => null];
+            } catch (ApiException $e) {
+                $out[] = ['productId' => $productId, 'name' => '', 'offers' => [], 'error' => $e->getMessage()];
+            }
+        }
+        return $out;
     }
 
     private function seo(string $title): void

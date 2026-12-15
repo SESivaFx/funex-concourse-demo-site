@@ -428,3 +428,27 @@
         }, function () { btn.disabled = false; btn.textContent = 'Location is blocked in this browser'; }, { timeout: 10000 });
     });
 })();
+
+(function () {
+    var dialog = document.getElementById('policy-dialog');
+    if (!dialog) { return; }
+    var body = document.getElementById('policy-body');
+    var title = document.getElementById('policy-title');
+    document.querySelectorAll('[data-policy]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            title.textContent = 'Cancellation policy for ' + b.getAttribute('data-order');
+            body.textContent = 'Loading...';
+            dialog.showModal();
+            fetch(b.getAttribute('data-policy'), { credentials: 'same-origin' }).then(function (r) {
+                return r.text().then(function (t) {
+                    if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                    body.innerHTML = t;
+                });
+            }).catch(function (err) {
+                body.textContent = 'The policy could not be loaded: ' + err.message;
+            });
+        });
+    });
+    dialog.querySelector('[data-policy-close]').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+})();
