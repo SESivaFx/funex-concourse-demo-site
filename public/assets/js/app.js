@@ -198,7 +198,7 @@
                 if (i === 0) { radio.checked = true; }
                 radio.addEventListener('change', function () { setEntry(r); });
                 label.appendChild(radio);
-                label.appendChild(document.createTextNode(r.slot || 'Any time'));
+                label.appendChild(document.createTextNode(r.slot || 'Time not provided'));
                 slotsEl.appendChild(label);
             });
         }
