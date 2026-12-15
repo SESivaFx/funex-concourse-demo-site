@@ -41,17 +41,22 @@
                     <td><?= e($o->guestName) ?></td>
                     <td><?= e($o->partnerOrderRef) ?></td>
                     <td class="row-actions">
-                        <button type="button" class="btn btn-ghost btn-sm" data-policy="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/policy" data-order="<?= e($o->orderNumber) ?>">Policy</button>
-                        <?php if (!$o->isCancelled()): ?>
-                            <a class="btn btn-primary btn-sm" href="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/voucher" target="_blank" rel="noopener">View ticket</a>
-                        <?php endif; ?>
-                        <?php if ($o->canCancel()): ?>
-                            <form action="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/cancel" method="post" data-confirm="Cancel order <?= e($o->orderNumber) ?>?">
-                                <?= App\Support\Csrf::field() ?>
-                                <input type="hidden" name="from" value="list">
-                                <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
-                            </form>
-                        <?php endif; ?>
+                        <details class="row-menu">
+                            <summary aria-label="Actions for <?= e($o->orderNumber) ?>"><span class="dots" aria-hidden="true"></span></summary>
+                            <div class="row-menu-panel">
+                                <button type="button" data-policy="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/policy" data-order="<?= e($o->orderNumber) ?>">Cancellation policy</button>
+                                <?php if (!$o->isCancelled()): ?>
+                                    <a href="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/voucher" target="_blank" rel="noopener">View ticket</a>
+                                <?php endif; ?>
+                                <?php if ($o->canCancel()): ?>
+                                    <form action="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/cancel" method="post" data-confirm="Cancel order <?= e($o->orderNumber) ?>?">
+                                        <?= App\Support\Csrf::field() ?>
+                                        <input type="hidden" name="from" value="list">
+                                        <button class="danger" type="submit">Cancel order</button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </details>
                     </td>
                 </tr>
             <?php endforeach; ?>

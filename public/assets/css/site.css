@@ -301,3 +301,16 @@ input[type=checkbox], input[type=radio] { width: auto; padding: 0; }
 .order-filter input[type=search] { width: auto; }
 .table-orders th, .table-orders td { padding: 10px 10px; }
 .table-orders .row-actions { flex-wrap: nowrap; }
+.row-menu { position: relative; display: inline-block; }
+.row-menu summary { list-style: none; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.row-menu summary::-webkit-details-marker { display: none; }
+.row-menu summary:hover, .row-menu[open] summary { background: var(--bg); }
+.row-menu .dots, .row-menu .dots::before, .row-menu .dots::after { width: 4px; height: 4px; border-radius: 50%; background: var(--text); display: block; content: ""; }
+.row-menu .dots { position: relative; }
+.row-menu .dots::before { position: absolute; top: -7px; left: 0; }
+.row-menu .dots::after { position: absolute; top: 7px; left: 0; }
+.row-menu-panel { position: fixed; z-index: 60; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, .22); padding: 6px; display: grid; gap: 2px; }
+.row-menu-panel a, .row-menu-panel button { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.row-menu-panel a:hover, .row-menu-panel button:hover { background: var(--bg); }
+.row-menu-panel .danger { color: #b91c1c; }
+.row-menu-panel form { margin: 0; }

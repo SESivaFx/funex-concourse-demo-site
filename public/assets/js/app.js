@@ -452,3 +452,30 @@
     dialog.querySelector('[data-policy-close]').addEventListener('click', function () { dialog.close(); });
     dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
 })();
+
+(function () {
+    var menus = document.querySelectorAll('details.row-menu');
+    if (!menus.length) { return; }
+    function closeAll(except) { menus.forEach(function (m) { if (m !== except) { m.open = false; } }); }
+    menus.forEach(function (m) {
+        m.addEventListener('toggle', function () {
+            if (!m.open) { return; }
+            closeAll(m);
+            var panel = m.querySelector('.row-menu-panel');
+            var r = m.querySelector('summary').getBoundingClientRect();
+            panel.style.top = '0px';
+            panel.style.left = '0px';
+            var w = panel.offsetWidth, h = panel.offsetHeight;
+            var top = r.bottom + 4;
+            if (top + h > window.innerHeight - 8) { top = Math.max(8, r.top - h - 4); }
+            panel.style.top = top + 'px';
+            panel.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+        });
+        m.querySelectorAll('.row-menu-panel a, .row-menu-panel button[data-policy]').forEach(function (i) {
+            i.addEventListener('click', function () { m.open = false; });
+        });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('details.row-menu')) { closeAll(null); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeAll(null); } });
+    window.addEventListener('scroll', function () { closeAll(null); }, true);
+})();
