@@ -291,3 +291,8 @@ input[type=checkbox], input[type=radio] { width: auto; padding: 0; }
 .policy-head h2 { margin: 0; font-size: 1.2rem; }
 .policy-list { padding-left: 18px; display: grid; gap: 12px; }
 .policy h4 { margin: 12px 0 4px; }
+.order-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.order-filter input[type=search] { flex: 1 1 260px; max-width: 420px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--surface); }
+.order-filter select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--surface); }
+.table th a.sort { color: inherit; text-decoration: none; }
+.table th a.sort:hover, .table th a.sort.is-active { text-decoration: underline; }

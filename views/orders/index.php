@@ -1,12 +1,34 @@
 <?php echo App\Support\View::partial('admin_nav'); ?>
 <div class="container page-head">
     <h1>Orders</h1>
-    <p class="muted"><?= e(count($orders)) ?> orders returned by the API for this key.</p>
+    <p class="muted">Showing <?= e(count($orders)) ?> of <?= e($total) ?> orders returned by the API for this key.</p>
 </div>
 <div class="container">
+    <form class="order-filter" method="get" action="/orders" role="search">
+        <label class="sr-only" for="o-q">Search orders</label>
+        <input id="o-q" type="search" name="q" value="<?= e($q) ?>" placeholder="Search order, guest, email, reference">
+        <label class="sr-only" for="o-status">Status</label>
+        <select id="o-status" name="status">
+            <option value="">All statuses</option>
+            <?php foreach ($statuses as $s): ?><option value="<?= e($s) ?>"<?= $s === $status ? ' selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?>
+        </select>
+        <input type="hidden" name="sort" value="<?= e($sort) ?>">
+        <input type="hidden" name="dir" value="<?= e($dir) ?>">
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        <?php if ($q !== '' || $status !== ''): ?><a class="btn btn-ghost btn-sm" href="/orders?sort=<?= e($sort) ?>&amp;dir=<?= e($dir) ?>">Clear</a><?php endif; ?>
+    </form>
+    <?php if ($orders === []): ?><div class="notice" role="status">No orders match this search.</div><?php endif; ?>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Order</th><th>Status</th><th>Ordered</th><th>Visit</th><th>Qty</th><th>Total</th><th>Guest</th><th>Ref</th><th>Actions</th></tr></thead>
+            <thead><tr>
+                <?php foreach (['order' => 'Order', 'status' => 'Status', 'ordered' => 'Ordered', 'visit' => 'Visit', 'qty' => 'Qty', 'total' => 'Total', 'guest' => 'Guest', 'ref' => 'Ref'] as $col => $label):
+                    $active = $sort === $col;
+                    $next = $active && $dir === 'asc' ? 'desc' : 'asc';
+                    $href = '/orders?' . http_build_query(array_filter(['q' => $q, 'status' => $status, 'sort' => $col, 'dir' => $next], static fn($v) => $v !== '')); ?>
+                    <th aria-sort="<?= $active ? ($dir === 'asc' ? 'ascending' : 'descending') : 'none' ?>"><a class="sort<?= $active ? ' is-active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?><?= $active ? ($dir === 'asc' ? ' &#9650;' : ' &#9660;') : '' ?></a></th>
+                <?php endforeach; ?>
+                <th>Actions</th>
+            </tr></thead>
             <tbody>
             <?php foreach ($orders as $o): ?>
                 <tr>

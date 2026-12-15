@@ -21,7 +21,46 @@ final class OrdersController
     public function index(): Response
     {
         $this->seo('Orders');
-        return Response::html(View::render('orders/index', ['orders' => $this->api->orders(100)]));
+        $all = $this->api->orders(100);
+        $q = mb_strtolower(trim(input($_GET, 'q')));
+        $status = input($_GET, 'status');
+        $statuses = array_values(array_unique(array_map(static fn(Order $o) => $o->status, $all)));
+        sort($statuses);
+        $orders = array_values(array_filter($all, static function (Order $o) use ($q, $status): bool {
+            if ($status !== '' && $o->status !== $status) {
+                return false;
+            }
+            if ($q === '') {
+                return true;
+            }
+            $hay = mb_strtolower(implode(' ', [$o->orderNumber, $o->status, $o->guestName, $o->guestEmail, $o->partnerOrderRef, $o->attractionId, $o->productId]));
+            return str_contains($hay, $q);
+        }));
+
+        $columns = [
+            'order' => static fn(Order $o) => $o->orderNumber,
+            'status' => static fn(Order $o) => $o->status,
+            'ordered' => static fn(Order $o) => (string) $o->orderDate,
+            'visit' => static fn(Order $o) => (string) $o->eventDate,
+            'qty' => static fn(Order $o) => $o->quantity,
+            'total' => static fn(Order $o) => $o->priceTotal ?? -1.0,
+            'guest' => static fn(Order $o) => mb_strtolower($o->guestName),
+            'ref' => static fn(Order $o) => mb_strtolower((string) $o->partnerOrderRef),
+        ];
+        $sort = input($_GET, 'sort');
+        if (!isset($columns[$sort])) {
+            $sort = 'ordered';
+            $dir = 'desc';
+        } else {
+            $dir = input($_GET, 'dir') === 'desc' ? 'desc' : 'asc';
+        }
+        $key = $columns[$sort];
+        usort($orders, static fn(Order $a, Order $b) => $dir === 'desc' ? $key($b) <=> $key($a) : $key($a) <=> $key($b));
+
+        return Response::html(View::render('orders/index', [
+            'orders' => $orders, 'total' => count($all), 'q' => input($_GET, 'q'), 'status' => $status,
+            'statuses' => $statuses, 'sort' => $sort, 'dir' => $dir,
+        ]));
     }
 
     public function show(string $number): Response
