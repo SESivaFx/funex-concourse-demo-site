@@ -19,7 +19,7 @@
     </form>
     <?php if ($orders === []): ?><div class="notice" role="status">No orders match this search.</div><?php endif; ?>
     <div class="table-wrap">
-        <table class="table">
+        <table class="table table-orders">
             <thead><tr>
                 <?php foreach (['order' => 'Order', 'status' => 'Status', 'ordered' => 'Ordered', 'visit' => 'Visit', 'qty' => 'Qty', 'total' => 'Total', 'guest' => 'Guest', 'ref' => 'Ref'] as $col => $label):
                     $active = $sort === $col;
