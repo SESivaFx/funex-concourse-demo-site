@@ -187,7 +187,7 @@ final class AttractionsController
             $end = $month->modify('last day of this month');
             if ($start <= $end) {
                 try {
-                    $calendar = $this->api->availability($id, $productId, $start->format('Y-m-d'), $end->format('Y-m-d'))['calendar'] ?? [];
+                    $calendar = $this->timedOnly($product, $this->api->availability($id, $productId, $start->format('Y-m-d'), $end->format('Y-m-d'))['calendar'] ?? []);
                 } catch (ApiException $e) {
                     Log::exception($e, 'Availability failed for product ' . $productId);
                     $availabilityError = $e;
@@ -212,7 +212,7 @@ final class AttractionsController
             try {
                 while ($windowStart <= $horizon) {
                     $windowEnd = $windowStart->modify('+29 days');
-                    $rows = $this->api->availability($id, $productId, $windowStart->format('Y-m-d'), $windowEnd->format('Y-m-d'))['calendar'] ?? [];
+                    $rows = $this->timedOnly($product, $this->api->availability($id, $productId, $windowStart->format('Y-m-d'), $windowEnd->format('Y-m-d'))['calendar'] ?? []);
                     $scanned = $windowEnd;
                     if ($rows !== []) {
                         $dates = array_map(static fn(array $r) => (string) $r['date'], $rows);
@@ -245,6 +245,24 @@ final class AttractionsController
 
         return ['month' => $month, 'today' => $today, 'calendar' => $calendar, 'days' => $days, 'currency' => $currency, 'priceFix' => $priceFix,
             'availabilityError' => $availabilityError, 'nextDate' => $nextDate, 'noAvailability' => $noAvailability, 'horizon' => $horizon, 'idempotencyKey' => bin2hex(random_bytes(16))];
+    }
+
+    private function timedOnly(Product $product, array $rows): array
+    {
+        $timed = [];
+        foreach ($product->offers as $offer) {
+            $timed[$offer->offerId] = $offer->needsEvent === 'timeslot';
+        }
+        $kept = [];
+        foreach ($rows as $row) {
+            if (($row['slot'] ?? null) === null || $row['slot'] === '') {
+                $row['offers'] = array_values(array_filter($row['offers'] ?? [], static fn(array $o) => empty($timed[$o['offerId']])));
+            }
+            if ($row['offers'] !== []) {
+                $kept[] = $row;
+            }
+        }
+        return $kept;
     }
 
     private function factDescription(Attraction $a): string
