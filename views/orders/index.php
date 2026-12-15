@@ -42,6 +42,9 @@
                     <td><?= e($o->partnerOrderRef) ?></td>
                     <td class="row-actions">
                         <button type="button" class="btn btn-ghost btn-sm" data-policy="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/policy" data-order="<?= e($o->orderNumber) ?>">Policy</button>
+                        <?php if (!$o->isCancelled()): ?>
+                            <a class="btn btn-primary btn-sm" href="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/voucher" target="_blank" rel="noopener">View ticket</a>
+                        <?php endif; ?>
                         <?php if ($o->canCancel()): ?>
                             <form action="/orders/<?= e(rawurlencode($o->orderNumber)) ?>/cancel" method="post" data-confirm="Cancel order <?= e($o->orderNumber) ?>?">
                                 <?= App\Support\Csrf::field() ?>
