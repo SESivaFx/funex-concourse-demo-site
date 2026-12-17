@@ -40,6 +40,13 @@ jobs:
         uses: tailscale/github-action@v3
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
+      - name: Check tailnet connection
+        run: |
+          state=$(sudo tailscale status --json | jq -r .BackendState)
+          if [ "$state" != "Running" ]; then
+            echo "::error::Tailscale is not connected (state: $state). Check the TS_AUTHKEY secret."
+            exit 1
+          fi
       - name: Configure SSH
         run: |
           install -m 700 -d ~/.ssh
