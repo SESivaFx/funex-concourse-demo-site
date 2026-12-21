@@ -1,5 +1,5 @@
 @echo off
-set "PHP=C:\Users\SIVA\tools\php\php.exe"
+set "PHP=%USERPROFILE%\tools\php\php.exe"
 set "PHP_CLI_SERVER_WORKERS=4"
 if not exist "%~dp0logs" mkdir "%~dp0logs"
 echo Serving http://localhost:8080

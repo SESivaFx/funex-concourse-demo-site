@@ -1,0 +1,4 @@
+bin/monkey.py linguist-detectable=false
+package.ps1 linguist-detectable=false
+run.bat linguist-detectable=false
+views/**/*.php linguist-language=PHP

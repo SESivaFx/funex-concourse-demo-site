@@ -4,7 +4,7 @@ Server-rendered PHP 8.0+ site over the FunEx Concourse staging API: attraction b
 
 ## Run
 
-    C:\Users\SIVA\tools\php\php.exe bin\sync.php --all
+    %USERPROFILE%\tools\php\php.exe bin\sync.php --all
     run.bat
 
 Open http://localhost:8080. Output is logged to `logs\output.log`.
