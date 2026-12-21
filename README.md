@@ -103,3 +103,5 @@ The app follows the FunEx Concourse developer guide (`api-1.json`):
 
 - `python bin/monkey.py http://localhost:8080 <seed> <rounds>` sends random paths, query strings and POST bodies (injection strings, huge values, bad ids) and flags any 5xx response, PHP warning or unescaped output. Upstream 502s for malformed attraction ids come from the supplier API.
 - Payment test (sandbox): use Cashfree test keys, enable payments, book a ticket and pay with card 4111 1111 1111 1111, any future expiry, any CVV, OTP 111000, then choose SUCCESS in the simulator.
+
+Pushes to `main` deploy automatically through GitHub Actions.
