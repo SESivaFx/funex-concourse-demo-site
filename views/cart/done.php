@@ -11,5 +11,5 @@
         <?php endforeach; ?>
     </ul>
 <?php endif; ?>
-<p><a class="btn btn-primary" href="/attractions">Browse attractions</a></p>
+<p><a class="btn btn-primary" href="/my-bookings">My bookings</a> <a class="btn btn-ghost" href="/attractions">Browse attractions</a></p>
 </div>

@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Api\ApiException;
 use App\Payments\Gateway;
+use App\Services\Bookings;
 use App\Services\Cart;
 use App\Services\Concourse;
 use App\Support\Config;
@@ -122,6 +123,7 @@ final class CartController
             }
             $customer = ['first' => trim((string) $guest['first']), 'last' => trim((string) $guest['last']), 'email' => $email, 'phone' => $phone];
             $ref = $this->gateway->checkout()->startCart(array_values($items), $customer);
+            Bookings::addPayment($ref);
             Cart::clear();
             return Response::redirect('/pay/checkout/' . rawurlencode($ref));
         }
@@ -141,6 +143,7 @@ final class CartController
                 throw $e;
             }
             Cart::markBooked($id, $order->orderNumber);
+            Bookings::addOrder($order->orderNumber);
             $numbers[] = $order->orderNumber;
         }
         Cart::clear();

@@ -5,7 +5,9 @@ namespace App\Controllers;
 
 use App\Api\ApiException;
 use App\Payments\Gateway;
+use App\Services\Bookings;
 use App\Services\Concourse;
+use App\Support\Admin;
 use App\Support\Config;
 use App\Support\Csrf;
 use App\Support\NotFoundException;
@@ -50,6 +52,7 @@ final class BookingController
             }
             $paid = array_filter($quantities, static fn(int $q) => $q > 0);
             $ref = $this->gateway->checkout()->start($attractionId, $product, $body, $paid, ['first' => $first, 'last' => $last, 'email' => $email, 'phone' => $phone], $eventKey, input($_POST, 'visitDate'));
+            Bookings::addPayment($ref);
             return Response::redirect('/pay/checkout/' . rawurlencode($ref));
         }
 
@@ -61,7 +64,11 @@ final class BookingController
             }
             throw $e;
         }
-        return Response::redirect('/orders/' . rawurlencode($order->orderNumber));
+        Bookings::addOrder($order->orderNumber);
+        if (Config::bool('site.orders_enabled') && Admin::isLoggedIn()) {
+            return Response::redirect('/orders/' . rawurlencode($order->orderNumber));
+        }
+        return Response::redirect('/my-bookings');
     }
 
     private function refreshAvailability(string $attractionId, string $productId, string $visitDate): void

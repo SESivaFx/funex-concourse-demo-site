@@ -72,6 +72,8 @@ $canonical = $seo->canonical !== '' ? $seo->canonical : '';
             <?php if (isset($nav['error'])): ?><span class="error small" title="<?= e($nav['error']) ?>">Menus unavailable</span><?php endif; ?>
             <a href="/attractions">Attractions</a>
             <?php $cartCount = App\Services\Cart::count(); ?>
+            <?php $bookingCount = App\Services\Bookings::count(); ?>
+            <a href="/my-bookings">My bookings<?= $bookingCount > 0 ? ' (' . e($bookingCount) . ')' : '' ?></a>
             <a class="nav-cart" href="/cart">Cart<?= $cartCount > 0 ? ' (' . e($cartCount) . ')' : '' ?></a>
         </nav>
     </div>

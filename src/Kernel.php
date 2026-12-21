@@ -8,6 +8,7 @@ use App\Api\Client;
 use App\Controllers\AdminController;
 use App\Controllers\AttractionsController;
 use App\Controllers\BookingController;
+use App\Controllers\BookingsController;
 use App\Controllers\CartController;
 use App\Controllers\CronController;
 use App\Controllers\HomeController;
@@ -95,6 +96,7 @@ final class Kernel
         $admin = new AdminController();
         $orders = new OrdersController($api);
         $seo = new SeoController($catalog);
+        $bookings = new BookingsController($api, $gateway);
 
         $r = new Router();
         $r->add('GET', '/', fn() => $home->index());
@@ -109,6 +111,8 @@ final class Kernel
         $r->add('POST', '/cart/remove/{itemId}', fn(string $itemId) => $cart->remove($itemId));
         $r->add('POST', '/cart/checkout', fn() => $cart->checkout());
         $r->add('GET', '/cart/done', fn() => $cart->done());
+        $r->add('GET', '/my-bookings', fn() => $bookings->index());
+        $r->add('GET', '/my-bookings/{number}/voucher', fn(string $number) => $bookings->voucher($number));
         if (Config::bool('site.orders_enabled')) {
             $guard = static fn(callable $handler): callable => static fn(string ...$args) => Admin::require() ?? $handler(...$args);
             $r->add('GET', '/orders', $guard(fn() => $orders->index()));
